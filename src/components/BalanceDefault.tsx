@@ -5,36 +5,44 @@
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
 
 // Redux
-import { AppDispatch } from "@/redux/store";
-import { useDispatch } from "react-redux";
+import { AppDispatch } from '@/redux/store';
+import { useDispatch } from 'react-redux';
 import { openEditBudgetModal } from '@/redux/features/modalSlice';
 
-/**
- * Prop typing
- */
+// Utils
+import { formatBudget } from '@/utils/formatMoney';
+
 interface BalanceDefaultProps {
   balance: number;
+  fundedCount: number;
+  itemCount: number;
 }
 
-export default function BalanceDefault({ balance }: BalanceDefaultProps) {
-  // Dispatch
+export default function BalanceDefault({ balance, fundedCount, itemCount }: BalanceDefaultProps) {
   const dispatch = useDispatch<AppDispatch>();
 
   return (
-    <div className="p-4 rounded-2xl mb-8 bg-[#FC9753] relative">
-      {/* Title */}
-      <div className="text-sm uppercase font-mono">Available Budget</div>
+    <section aria-labelledby="budget-heading" className="p-4 rounded-2xl mb-8 bg-budget flex justify-between items-start gap-4">
+      <div className="min-w-0">
+        <h2 id="budget-heading" className="text-sm uppercase font-mono">Available budget</h2>
+        <p className={`font-bold tabular-nums [overflow-wrap:anywhere] ${formatBudget(balance).length > 9 ? 'text-3xl sm:text-5xl' : 'text-4xl sm:text-5xl'}`}>{formatBudget(balance)}</p>
+        <p className="text-sm mt-1">
+          {itemCount > 0
+            ? `Covers ${fundedCount} of ${itemCount} ${itemCount === 1 ? 'item' : 'items'} in full`
+            : 'Add items to see what it covers'}
+        </p>
+      </div>
 
-      {/* Edit budget button */}
       <button
-        className=" absolute top-4 right-4 w-4 aspect-square border border-black bg-white rounded-md p-2 box-content transition-colors hover:bg-white/50"
+        type="button"
+        aria-label="Edit budget"
+        title="Edit budget"
+        data-focus-fallback
+        className="shrink-0 size-11 grid place-items-center border border-black bg-white rounded-md transition-colors duration-150 hover:bg-white/60"
         onClick={() => dispatch(openEditBudgetModal())}
       >
-        <PencilSquareIcon className="size-5" />
+        <PencilSquareIcon className="size-5" aria-hidden="true" />
       </button>
-
-      {/* Balance */}
-      <div className="font-bold text-5xl">${balance}</div>
-    </div>
+    </section>
   );
 }

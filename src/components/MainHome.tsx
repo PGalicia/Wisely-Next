@@ -6,74 +6,36 @@
 import { useQuery } from '@apollo/client';
 
 // Components
-import BalanceDefault from '@/components/BalanceDefault';
-import ButtonAdd from '@/components/ButtonAdd';
-import WishlistItem from '@/components/WishlistItem';
-import ModalCollection from '@/components/ModalCollection';
+import WishlistScreen from '@/components/WishlistScreen';
 
 // Constants
 import { GET_WISHLIST_AND_BUDGET, QUERY_NAME_GET_BUDGET, QUERY_NAME_GET_ALL_WISHLIST } from '@/constants/GraphQLQueries';
 
 // React
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 // Redux
-import { useSelector, useDispatch } from 'react-redux';
-import { AppDispatch, RootState } from '@/redux/store';
-import { openAddItemModal } from '@/redux/features/modalSlice';
-import { setWishlist, setBudget } from '@/redux/features/wishlistSlice';
+import { useDispatch } from 'react-redux';
+import { AppDispatch } from '@/redux/store';
+import { setWishlist, setBudget, setIsOnDemo } from '@/redux/features/wishlistSlice';
 
-// Types
-import type { WishlistType } from '@/types/WishlistType';
+// Utils
+import { readUiState, type UiState } from '@/utils/uiState';
 
 export default function MainHome() {
-  // Dispatch
   const dispatch = useDispatch<AppDispatch>();
-  
-  // Redux
-  const wishlists = useSelector((state: RootState) => state.wishlistReducer.wishlists);
-  const budget = useSelector((state: RootState) => state.wishlistReducer.budget);
+  const [forced, setForced] = useState<UiState>(null);
+  const { loading, error, data, refetch } = useQuery(GET_WISHLIST_AND_BUDGET, { notifyOnNetworkStatusChange: true });
 
-  // Fetch the wishlists and budget
-  const { loading, error, data } = useQuery(GET_WISHLIST_AND_BUDGET);
-  
-  // Update the state to reflect the wishlist and budget
+  useEffect(() => { setForced(readUiState()); dispatch(setIsOnDemo(false)); }, [dispatch]);
+
   useEffect(() => {
     if (data && !loading && !error) {
       dispatch(setWishlist(data[QUERY_NAME_GET_ALL_WISHLIST]));
-      dispatch(setBudget(data[QUERY_NAME_GET_BUDGET]));
+      dispatch(setBudget(Math.max(data[QUERY_NAME_GET_BUDGET] ?? 0, 0)));
     }
   }, [data, loading, error, dispatch]);
 
-  // Show proper loading/error text if needed
-  // @TODO: I should look into making this better
-  if (loading) return <div>Fetching data</div>
-  if (error) return <div>Error fetching data</div>
-  if (!loading && wishlists.length === 0) return <div>Empty wishlist</div>
-  if (!loading && budget < 0) return <div>Budget is missing</div>
-
-  function onAddNewItemClick() {
-    dispatch(openAddItemModal());
-  }
-
-  return (
-    <main className="m-5 pb-28">
-      <BalanceDefault balance={budget} />
-
-      <ButtonAdd buttonText="Add" onClick={onAddNewItemClick} />
-
-      <div className="uppercase mb-2 font-mono font-bold">Wishlist</div>
-
-      <div className="flex flex-col gap-4">
-        {
-          !loading && wishlists.map((wishlist: WishlistType) => {
-            return <WishlistItem key={wishlist.id} wishlist={wishlist} />
-          })
-        }
-      </div>
-
-      {/* Modals */}
-      <ModalCollection />
-    </main>
-  );
+  const status = forced === 'loading' || loading ? 'loading' : forced === 'error' || error ? 'error' : 'ready';
+  return <WishlistScreen status={status} onRetry={() => { setForced(null); refetch(); }} />;
 }

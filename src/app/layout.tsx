@@ -44,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-offWhite max-w-3xl my-0 mx-auto`}
+        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased bg-offWhite max-w-3xl my-0 mx-auto`}
         >
         <UserProvider>
           <HeaderDefault />

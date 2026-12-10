@@ -5,16 +5,15 @@
 import { ExclamationTriangleIcon } from '@heroicons/react/16/solid';
 
 interface InputErrorProps {
+  id: string;
   message?: string;
-} 
+}
 
-export default function InputError({ message = '' }: InputErrorProps) {
-  // Methods
-  function getErrorMessage() {
-    return message || 'This is required';
-  }
-
+export default function InputError({ id, message = '' }: InputErrorProps) {
   return (
-    <div className="absolute text-xs mt-1 right-0 text-red-500"><ExclamationTriangleIcon className="size-3 inline-block mr-1" />{getErrorMessage()}</div>
-  )
+    <p id={id} className="text-xs mt-1 text-danger flex items-start gap-1">
+      <ExclamationTriangleIcon className="size-3 mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{message || 'This field is required.'}</span>
+    </p>
+  );
 }

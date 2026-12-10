@@ -10,14 +10,17 @@ import React from "react";
 interface LinkLikeProps {
   tag: 'a' | 'button',
   text: string,
-  extraProperties?: { [key: string]: unknown }
+  extraProperties?: { [key: string]: unknown },
+  isDanger?: boolean
 }
 
-export default function LinkLike({ text, tag, extraProperties = {} }: LinkLikeProps) {
+// Quiet, link-styled control. 44px tall hit area on touch screens, 24px minimum elsewhere.
+export default function LinkLike({ text, tag, extraProperties = {}, isDanger = false }: LinkLikeProps) {
   return React.createElement(
     tag,
     {
-      className: 'uppercase underline text-link underline-offset-2 transition-all hover:text-black hover:font-bold',
+      className: `inline-flex items-center min-h-11 md:min-h-6 px-1 -mx-1 uppercase font-mono underline ${isDanger ? 'text-danger font-bold' : 'text-link'} underline-offset-2 transition-colors duration-150 hover:text-black rounded`,
+      ...(tag === 'button' ? { type: 'button' } : {}),
       ...extraProperties
     },
     text

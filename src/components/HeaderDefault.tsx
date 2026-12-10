@@ -14,23 +14,17 @@ export default async function HeaderDefault() {
 
   // Show the proper link in the header based on the current page you are on
   function determineLink() {
-    let link = '/api/auth/login';
-    let linkText = 'Login';
-
-    if (pathname === '/') {
-      link = '/api/auth/logout';
-      linkText = 'Logout';
-    } else if (pathname === '/demo') {
-      return <LinkDefault linkText="login" url="/login" />
-    }
-
-    return <LinkDefault linkText={linkText} url={link} />;
+    if (pathname === '/') return <LinkDefault linkText="Log out" url="/api/auth/logout" />;
+    if (pathname === '/demo') return <LinkDefault linkText="Log in" url="/login" />;
+    return <LinkDefault linkText="Log in" url="/api/auth/login" />;
   }
-  
+
+  if (pathname === '/login') return null;
+
   return (
-    <div className={`flex justify-between items-center p-4 ${pathname === '/login' ? 'hidden': ''}`}>
-      <h1 className="text-3xl font-black">Wisely 💰</h1>
+    <header className="flex justify-between items-center px-5 pt-4">
+      <p className="text-3xl font-black">Wisely <span aria-hidden="true">💰</span></p>
       {determineLink()}
-    </div>
+    </header>
   );
 }

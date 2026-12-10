@@ -2,18 +2,15 @@
  * Imports
  */
 // Components
-import InputError from '@/components/InputError';
-import LabelDefault from '@/components/LabelDefault';
+import InputDefault from '@/components/InputDefault';
 
 // React
-import { useId } from 'react';
 import { UseFormRegisterReturn } from 'react-hook-form';
-
-// Utils
-import getInputErrorClasses from '@/utils/getInputErrorClasses';
 
 interface InputNumberProps<T extends string> {
   label: string;
+  placeholder?: string;
+  hint?: string;
   isErrorShowing?: boolean;
   errorMessage?: string;
   isRequired?: boolean;
@@ -21,26 +18,7 @@ interface InputNumberProps<T extends string> {
   register?: UseFormRegisterReturn<T>;
 }
 
-export default function InputNumber<T extends string>({ label, isErrorShowing = false, errorMessage = '', isRequired = false, extraClasses = '', register }: InputNumberProps<T>) {
-  // Id
-  const inputId = useId();
-
-  return (
-    <div className={`relative ${extraClasses}`}>
-      <LabelDefault id={inputId} name={label} isRequired={isRequired} />
-
-      <input
-        type="number"
-        id={inputId}
-        name={label.toLowerCase()}
-        className={`block border rounded-md text-sm px-3 py-2 focus:outline-none focus:border-black transition-colors w-full ${getInputErrorClasses(isErrorShowing)}`}
-        {...register}
-      />
-
-      {
-        isErrorShowing &&
-        <InputError message={errorMessage} />
-      }
-    </div>
-  )
+// Money and percentages: a text field with a decimal keypad (type=number drops "1." and allows "e").
+export default function InputNumber<T extends string>(props: InputNumberProps<T>) {
+  return <InputDefault {...props} inputMode="decimal" />;
 }

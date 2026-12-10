@@ -7,11 +7,13 @@ import { configureStore } from '@reduxjs/toolkit'
 // Features
 import modalReducer from '@/redux/features/modalSlice'
 import wishlistReducer from '@/redux/features/wishlistSlice'
+import toastReducer from '@/redux/features/toastSlice'
 
 export const store = configureStore({
   reducer: {
     modalReducer,
-    wishlistReducer
+    wishlistReducer,
+    toastReducer
   }
 })
 
