@@ -1,13 +1,27 @@
 # Wisely
 
-### Description:
-A web application that takes your “spending money” and allocate it to the items you want to use the money on. This particular repo is for the FE side of the project. You can check the BE code [here](https://github.com/PGalicia/Wisely-Express).
+A personal savings wishlist. Set how much spending money you have, list what you want to buy, and Wisely splits the money across your items, highest priority first. Within the same priority, the more expensive item is funded first.
 
-[Check it out](https://wisely-next.vercel.app/demo)
+[Try the demo](https://wisely-next.vercel.app/demo)
 
-### How It Works:
-The web app allows its users to input the items that they want to save up for. The spending money is then allocated to the items the users listed, prioritizing items with higher priority. For example, consider you have a spending money of $100 and three items with their corresponding cost: Item A($50), Item B($75), Item C($30). Item A will then be set to have priority "High", which is the highest priority, and the other two items will be set to the default priority, which is the "Medium" priority. The spending money will then prioritize allocating to Item A and once its complete it will then allocate the rest of the money to the next priority item, in this case, Item B and Item C. Since the last two items have the same priority, the app will prioritize the more expensive item.
+## How it works
 
-This web app is a refresh of an old project of mine to utilize more modern frameworks/libraries. If you are interested in that you can check out this [repo](https://github.com/PGalicia/Wisely).
+- **Your list** lives at `/` and is saved in this browser (localStorage). There is no account and no server: nobody else can see your list, and it doesn't sync between devices. Use **Backup → Export list** to save a copy, and **Import list** to restore it or move it to another browser.
+- **The demo** lives at `/demo`: sample items held in memory. Changes reset when you reload, and the demo never touches your saved list.
+- All storage goes through `src/lib/repository.ts`, so a real API can replace localStorage in one place.
 
-_Note: This is still an ongoing project and you can see some of the improvements and features I want to add [here](https://trello.com/b/fhsavuoY/budget-planner)._
+This version replaces the earlier Next.js app, which used Auth0 and a GraphQL backend ([Wisely-Express](https://github.com/PGalicia/Wisely-Express)).
+
+## Development
+
+Vite, React, TypeScript, Tailwind v4 and shadcn/ui (Radix). The look is defined in `DESIGN.md`.
+
+```sh
+npm install
+npm run dev      # http://localhost:5173/
+npm run build    # type-checks, then builds to dist/
+```
+
+In development only, `?uiState=empty|loading|error|worst` shows each screen state with sample data, without touching your saved list.
+
+UI score (needs the app-ui-builder skill): `node ~/.claude/skills/app-ui-builder/scripts/score.mjs http://localhost:5173/ --config score.config.mjs --out .ui-score/round-1`
