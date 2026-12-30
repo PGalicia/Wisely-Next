@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { allocate, summarize } from './allocation'
 import type { WishlistRepository } from './repository'
+import { createSaveQueue, type SaveState } from './save-queue'
 import type { Budget, Item, WishlistData } from './types'
 
 type Status = 'loading' | 'error' | 'ready'
@@ -10,7 +11,11 @@ export function useWishlist(repo: WishlistRepository) {
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<WishlistData | null>(null)
   const [showSkeleton, setShowSkeleton] = useState(false)
+  const [saveState, setSaveState] = useState<SaveState>({ status: 'saved' })
   const loadId = useRef(0)
+  /** The newest data, read synchronously by commit() so each change builds on the last. */
+  const dataRef = useRef<WishlistData | null>(null)
+  const saves = useMemo(() => createSaveQueue((d: WishlistData) => repo.save(d), setSaveState), [repo])
 
   const load = useCallback(() => {
     const id = ++loadId.current
@@ -23,6 +28,7 @@ export function useWishlist(repo: WishlistRepository) {
       .load()
       .then(d => {
         if (id !== loadId.current) return
+        dataRef.current = d
         setData(d)
         setStatus('ready')
       })
@@ -38,17 +44,29 @@ export function useWishlist(repo: WishlistRepository) {
     load()
   }, [load])
 
+  // Computed outside a state updater: React may run updaters twice, which would save twice.
   const commit = useCallback(
     (update: (d: WishlistData) => WishlistData) => {
-      setData(prev => {
-        if (!prev) return prev
-        const next = update(prev)
-        void repo.save(next)
-        return next
-      })
+      const prev = dataRef.current
+      if (!prev) return
+      const next = update(prev)
+      if (next === prev) return
+      dataRef.current = next
+      setData(next)
+      saves.schedule(next)
     },
-    [repo],
+    [saves],
   )
+
+  // Warn before leaving the page while a change is still unsaved.
+  useEffect(() => {
+    if (saveState.status === 'saved') return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saves.hasUnsavedChanges()) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [saveState.status, saves])
 
   const setBudget = useCallback((budget: Budget) => commit(d => ({ ...d, budget })), [commit])
 
@@ -98,5 +116,9 @@ export function useWishlist(repo: WishlistRepository) {
   const allocated = useMemo(() => (data ? allocate(data.items, data.budget.value) : []), [data])
   const summary = useMemo(() => summarize(allocated, data?.budget.value ?? 0), [allocated, data])
 
-  return { status, error, showSkeleton, data, allocated, summary, reload: load, setBudget, addItem, updateItem, removeItem, replaceAll }
+  return {
+    status, error, showSkeleton, data, allocated, summary, reload: load,
+    saveState, retrySave: saves.retry,
+    setBudget, addItem, updateItem, removeItem, replaceAll,
+  }
 }

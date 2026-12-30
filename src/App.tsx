@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { AppHeader } from '@/components/app-header'
 import { BudgetDialog } from '@/components/budget-dialog'
@@ -23,6 +23,25 @@ export default function App() {
 
   const loading = w.status !== 'ready'
   const demo = useMemo(() => isDemoPath(), [])
+
+  // A failed save stays on screen until a save succeeds; edits stay on the page meanwhile.
+  const { saveState, retrySave } = w
+  const saveFailed = useRef(false)
+  useEffect(() => {
+    if (saveState.status === 'error') {
+      saveFailed.current = true
+      toast.error('Couldn’t save your changes', {
+        id: 'save-error',
+        description: `${saveState.message} Your changes are still on this page; keep it open and retry.`,
+        duration: Infinity,
+        action: { label: 'Retry', onClick: retrySave },
+      })
+    } else if (saveState.status === 'saved' && saveFailed.current) {
+      saveFailed.current = false
+      toast.dismiss('save-error')
+      toast('Your changes are saved')
+    }
+  }, [saveState, retrySave])
 
   function handleExport() {
     if (!w.data) return
@@ -70,6 +89,9 @@ export default function App() {
     <TooltipProvider delayDuration={300}>
       <AppHeader
         demo={demo}
+        storage={repo.storage}
+        saveState={saveState}
+        onRetrySave={retrySave}
         onExport={w.status === 'ready' && !demo ? handleExport : undefined}
         onImportFile={w.status === 'ready' && !demo ? f => void handleImport(f) : undefined}
       />
