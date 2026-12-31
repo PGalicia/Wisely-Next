@@ -23,7 +23,7 @@ npm run dev      # http://127.0.0.1:3104/
 npm run build    # type-checks, then builds to dist/
 ```
 
-To use the API, copy `.env.example` to `.env.local` and set `VITE_API_URL` (for example `http://127.0.0.1:5000`). The API's `CORS_ORIGIN` must include `http://127.0.0.1:3104`. Restart `npm run dev` after changing it.
+To use the API, copy `.env.example` to `.env.local` and set `VITE_API_URL` (for example `http://127.0.0.1:5001`). The API's `CORS_ORIGIN` must include `http://127.0.0.1:3104`. Restart `npm run dev` after changing it.
 
 In development only, `?uiState=empty|loading|error|worst` shows each screen state with sample data, without touching your saved list.
 
