@@ -79,24 +79,34 @@ function AuthGate({ apiUrl }: { apiUrl: string }) {
     }
   }, [loginWithPopup, loginWithRedirect])
 
-  const userId = user?.sub
+  // The last user the app was shown for. The SDK reports "signed out" when a token request fails
+  // and "loading" while the sign-in popup is open; swapping the app for the sign-in screen then
+  // would throw away unsaved changes. So once shown, the app stays until the user signs out
+  // (which leaves the page), and a lost session goes through "Sign in again" instead.
+  const [knownUser, setKnownUser] = useState<{ sub: string; name?: string; email?: string } | null>(null)
+  if (user?.sub && (user.sub !== knownUser?.sub || user.name !== knownUser?.name || user.email !== knownUser?.email)) {
+    setKnownUser({ sub: user.sub, name: user.name, email: user.email })
+  }
+
+  const userId = knownUser?.sub
   const account = useMemo<Account | null>(
     () =>
-      userId
+      knownUser
         ? {
-            id: userId,
-            name: user?.name || user?.email || 'Your account',
-            email: user?.email,
+            id: knownUser.sub,
+            name: knownUser.name || knownUser.email || 'Your account',
+            email: knownUser.email,
             signOut: () => void logout({ logoutParams: { returnTo: window.location.origin } }),
             signInAgain,
           }
         : null,
-    [userId, user?.name, user?.email, logout, signInAgain],
+    [knownUser, logout, signInAgain],
   )
   const backupStore = useMemo(() => (userId ? localBackupStore(userId) : undefined), [userId])
 
+  if (account) return <App repo={repo} account={account} backupStore={backupStore} />
   if (isLoading) return <SignInScreen status="checking" />
-  if (!isAuthenticated || !account) {
+  if (!isAuthenticated) {
     return (
       <SignInScreen
         status={redirecting ? 'redirecting' : 'signedOut'}
@@ -108,5 +118,6 @@ function AuthGate({ apiUrl }: { apiUrl: string }) {
       />
     )
   }
-  return <App repo={repo} account={account} backupStore={backupStore} />
+  // Signed in, but the user's details haven't arrived yet (the next render has them).
+  return <SignInScreen status="checking" />
 }
