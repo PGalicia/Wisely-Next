@@ -288,6 +288,7 @@ components:
 
 ---
 
+> **How this file works.** It is the design source of truth for the UI. Patterns tagged `(added <date> for <screen>, not yet confirmed)` or `changed … not yet confirmed` were added during a build and wait for the owner's OK: confirm one by deleting its tag. Departures from these rules go under `## Exceptions` and need the owner's approval first. `## Out of date`, when present, lists screens that don't follow this file yet.
 
 ## Overview
 
@@ -399,6 +400,21 @@ Wise Sans is proprietary. Open-source substitutes:
 #### Touch Targets
 Buttons render ~48 px tall (12 vertical padding + 24 line). WCAG AAA at all widths.
 
+### On phones
+
+General rules for every app screen below 900px:
+- **Rank, then compress.** A dense desktop row changes shape instead of shrinking: the main field (an item's name) keeps the full width and wraps to two lines rather than being cut short; secondary fields merge into one meta line beneath it; the rest moves to a detail view or a "More actions" menu.
+- **Words beat glyphs.** Anything that carries meaning (priority, status) keeps a short text label next to its icon.
+- **Headers get their own row.** The page title sits on one line with at most one primary action beside it; counts and secondary actions go on the row below.
+- **Readable and tappable.** Text 14–16px (inputs 16px so iOS doesn't zoom), controls at least 44×44px, hover effects only under `(hover: hover)`.
+- **No sideways scroll, nothing clipped mid-word,** at 390px and up. Use `100dvh`, never block zoom.
+
+Decisions per screen:
+- **Wishlist header bar** (added 2026-12-30 for sign-in, not yet confirmed): logo, save status, and one menu button. The status text hides below 640px except when a save failed, which shows its icon and its one action ("Retry" or "Sign in again"). Signed in, the account button shows only its icon below 640px, and Export / Import live inside the account menu, so the bar never holds more than two buttons.
+- **Sign-in screen** (added 2026-12-30 for sign-in, not yet confirmed): one column at every width; the card's "Sign in" button is full width below 640px.
+- **Dialogs** (added 2026-12-30 for sign-in, not yet confirmed): when a dialog's content is taller than the screen, its body scrolls and the footer with the main action stays pinned to the bottom, so the action is never half cut off.
+- **Notice card** (added 2026-12-30 for sign-in, not yet confirmed): text above its buttons, which stack full width below 640px and sit side by side from 640px.
+
 #### Image Behavior
 Photography is sparse; the brand prefers illustrative SVGs and product mockups inside cards. Country flag thumbnails appear inside currency rows.
 
@@ -492,6 +508,24 @@ The brand uses surface contrast (`{colors.canvas-soft}` background vs `{colors.c
 **`badge-negative`** — the negative status pill.
 - Background `{colors.negative-bg}`, text white, body in `{typography.body-sm-strong}`, padding `{spacing.xs} {spacing.md}`, shape `{rounded.pill}`.
 
+### App patterns
+
+**`save-status`** — save state in the wishlist header (added 2026-12-30 for sign-in, not yet confirmed).
+- Text in `{typography.body-sm}` `{colors.body}`: "Saving…", then "Saved in this browser" or "Saved to your Wisely server". A failed save switches to `{colors.negative-deep}` semibold with an alert icon ("Changes not saved", or "Sign-in expired") plus one small tertiary pill: "Retry", or "Sign in again" when the sign-in ended. Nothing shows until the list has loaded. A matching error toast stays until a save succeeds, then "Your changes are saved" replaces it. Toast action buttons are small tertiary pills, like the header's.
+
+**`account-menu`** — the signed-in user's menu, right end of the header (added 2026-12-30 for sign-in, not yet confirmed).
+- Trigger: small tertiary pill with a 28px person-icon circle (`{colors.primary-pale}` fill, `{colors.ink-deep}` icon), the name truncated at 16ch, and a chevron. Below 640px, icon and chevron only. The button's accessible name is the visible name plus ", account menu" (the name stays readable to screen readers on phones). Menus here are non-modal, so the page behind them isn't hidden from screen readers while it is still focusable.
+- Menu: name (semibold) and email (`{colors.body}`) as a label, a separator, Export / Import, a separator, "Sign out". Items are 44px tall, 15px text, each with a leading icon.
+
+**`sign-in-card`** — what a signed-out visitor sees instead of the list (added 2026-12-30 for sign-in, not yet confirmed).
+- The app's header with a "Try the demo" tertiary pill, the page's `h1`, then a white card (`{rounded.xl}`, max 560px, 24px padding, 32px from tablet up) with a section heading, one line on why to sign in, and one primary pill "Sign in". While the session is checked or the sign-in page opens, the button stays in place, disabled, with a spinner and a label saying what is happening. A failed sign-in shows above the button in `{colors.negative-deep}` semibold with an alert icon, as `role="alert"`.
+
+**`notice-card`** — something waiting for the user's decision, above the page's main cards (added 2026-12-30 for sign-in, not yet confirmed).
+- White card, `{rounded.xl}`, 16px padding (24px from tablet up). A 40px `{colors.warning}` circle holding a `{colors.warning-content}` icon, a heading in 18px semibold, one or two lines of `{colors.body}` text, then one primary pill for the main choice and one tertiary pill for the other ("Restore changes" / "Discard"). Used for changes kept in this browser that didn't reach the server.
+
+**`error-panel`** — the list's load error (changed 2026-12-30 for sign-in, not yet confirmed).
+- Shown first on the page, above the budget cards that have nothing to show. Centered alert icon in `{colors.negative-deep}`, a heading saying what failed, a line saying what to do, and one tertiary pill whose action fits the cause: "Try again" for a failed load, "Sign in again" when the sign-in expired, "Sign out" when the signed-in account isn't the owner (naming the account).
+
 ### Examples (illustrative)
 
 > Auto-derived kit-mirror demonstration surfaces (`scripts/derive-examples-block.mjs`). Each `ex-*` entry references brand-native primitives so downstream consumers (`/preview-design`, `/generate-kit`) re-skin the same 10 surfaces consistently. `TO_FILL` markers indicate missing primitives — resolve in the LLM judgment pass.
@@ -545,4 +579,8 @@ The brand uses surface contrast (`{colors.canvas-soft}` background vs `{colors.c
 
 ## Exceptions
 
-Approved departures from the rules above. Each applies only where it says.
+Approved departures from the rules above. Each applies only where it says, and only the owner approves one. Format:
+- **<Component>, <difference>** (approved by <name>, <YYYY-MM-DD>)
+  - Where: one component or screen
+  - Differs: what it does instead
+  - Why: the reason

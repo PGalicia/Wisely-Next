@@ -1,7 +1,7 @@
 export type SaveState =
   | { status: 'saved' }
   | { status: 'saving' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; error: unknown }
 
 /**
  * Sends saves one at a time, always with the newest data.
@@ -31,7 +31,7 @@ export function createSaveQueue<T>(save: (data: T) => Promise<void>, onChange: (
         // Newer data arrived during the failed save: try again with it straight away.
         if (version !== v) continue
         running = false
-        onChange({ status: 'error', message: e instanceof Error ? e.message : 'The save failed.' })
+        onChange({ status: 'error', message: e instanceof Error ? e.message : 'The save failed.', error: e })
         return
       }
     }

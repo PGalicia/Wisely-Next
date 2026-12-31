@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { allocate, summarize } from './allocation'
-import type { WishlistRepository } from './repository'
+import { authProblem, type AuthProblem, type WishlistRepository } from './repository'
 import { createSaveQueue, type SaveState } from './save-queue'
 import type { Budget, Item, WishlistData } from './types'
 
@@ -9,6 +9,7 @@ type Status = 'loading' | 'error' | 'ready'
 export function useWishlist(repo: WishlistRepository) {
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState<string | null>(null)
+  const [errorProblem, setErrorProblem] = useState<AuthProblem | null>(null)
   const [data, setData] = useState<WishlistData | null>(null)
   const [showSkeleton, setShowSkeleton] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>({ status: 'saved' })
@@ -21,6 +22,7 @@ export function useWishlist(repo: WishlistRepository) {
     const id = ++loadId.current
     setStatus('loading')
     setError(null)
+    setErrorProblem(null)
     // Only show skeletons if loading takes longer than ~150ms, to avoid a flash.
     setShowSkeleton(false)
     const timer = setTimeout(() => setShowSkeleton(true), 150)
@@ -35,6 +37,7 @@ export function useWishlist(repo: WishlistRepository) {
       .catch((e: unknown) => {
         if (id !== loadId.current) return
         setError(e instanceof Error ? e.message : 'Something went wrong.')
+        setErrorProblem(authProblem(e))
         setStatus('error')
       })
       .finally(() => clearTimeout(timer))
@@ -117,8 +120,8 @@ export function useWishlist(repo: WishlistRepository) {
   const summary = useMemo(() => summarize(allocated, data?.budget.value ?? 0), [allocated, data])
 
   return {
-    status, error, showSkeleton, data, allocated, summary, reload: load,
-    saveState, retrySave: saves.retry,
+    status, error, errorProblem, showSkeleton, data, allocated, summary, reload: load,
+    saveState, retrySave: saves.retry, hasUnsavedChanges: saves.hasUnsavedChanges,
     setBudget, addItem, updateItem, removeItem, replaceAll,
   }
 }

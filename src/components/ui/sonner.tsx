@@ -36,6 +36,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Tertiary pill, per DESIGN.md button-tertiary (pills, never rectangles).
+          actionButton:
+            "h-9! rounded-full! border! border-ink! bg-card! px-4! text-sm! font-semibold! text-ink! hover:bg-sage! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-ring!",
         },
       }}
       {...props}
