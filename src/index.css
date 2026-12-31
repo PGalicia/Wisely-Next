@@ -16,6 +16,7 @@
     --color-positive-deep: var(--positive-deep);
     --color-negative-deep: var(--negative-deep);
     --color-warning-content: var(--warning-content);
+    --color-warning: var(--warning);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -61,6 +62,7 @@
     --green-pale: #e2f6d5;
     --positive-deep: #054d28;   /* 8.3:1 on green-pale */
     --negative-deep: #a72027;   /* 6.6:1 on white */
+    --warning: #ffd11a;         /* icon chips; warning-content on it is 7.4:1 */
     --warning-content: #4a3b1c;
 
     /* shadcn mapping */

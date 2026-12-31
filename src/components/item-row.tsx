@@ -120,7 +120,7 @@ export function ItemRow({ item, onEdit, onDelete, onBought }: Props) {
         </span>
 
         {/* Phones and tablets: one menu */}
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className={cn(iconBtn, 'xl:hidden')} aria-label={`More actions for ${item.name}`}>
               <MoreHorizontalIcon aria-hidden="true" />

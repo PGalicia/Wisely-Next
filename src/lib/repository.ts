@@ -14,6 +14,22 @@ export interface WishlistRepository {
 
 const KEY = 'wisely:v1'
 
+/** Why the server turned a request away: the sign-in expired, or this account isn't the owner. */
+export type AuthProblem = 'session' | 'forbidden'
+
+export class AuthProblemError extends Error {
+  readonly problem: AuthProblem
+  constructor(problem: AuthProblem, message: string) {
+    super(message)
+    this.problem = problem
+  }
+}
+
+export const authProblem = (e: unknown): AuthProblem | null => (e instanceof AuthProblemError ? e.problem : null)
+
+export const SESSION_EXPIRED = 'Your sign-in has expired.'
+const FORBIDDEN = 'This account isn’t allowed to use this Wisely server.'
+
 function isData(x: unknown): x is WishlistData {
   const d = x as WishlistData
   return !!d && typeof d === 'object' && !!d.budget && typeof d.budget.value === 'number' && Array.isArray(d.items)
@@ -33,6 +49,9 @@ export const isDemoPath = (path = location.pathname) => path.replace(/\/+$/, '')
 export function toBackup(data: WishlistData): string {
   return JSON.stringify({ app: 'wisely', version: 1, exportedAt: new Date().toISOString(), data }, null, 2)
 }
+
+/** True when x is a whole, readable wishlist (used for backups kept in this browser). */
+export const isWishlistData = (x: unknown): x is WishlistData => isData(x) && x.items.every(isItem)
 
 /** Reads a backup file; throws a message the user can act on. */
 export function parseBackup(text: string): WishlistData {
@@ -96,18 +115,29 @@ function describeIssue(issue: ApiIssue | undefined, data: WishlistData): string 
 
 /**
  * Stores the list with the Wisely API (PGalicia/Wisely-Express): GET /data loads it and
- * PUT /data replaces it. Money is integer cents on both sides.
+ * PUT /data replaces it. Money is integer cents on both sides. Every request carries the
+ * signed-in user's access token; getToken throws AuthProblemError when the sign-in has ended.
  */
-export function apiRepository(baseUrl: string): WishlistRepository {
+export function apiRepository(baseUrl: string, getToken: () => Promise<string>): WishlistRepository {
   const url = `${baseUrl.replace(/\/+$/, '')}/data`
 
-  async function request(init: RequestInit): Promise<Response> {
+  async function request(init: RequestInit & { headers: Record<string, string> }): Promise<Response> {
+    const token = await getToken()
+    let res: Response
     try {
-      return await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(API_TIMEOUT_MS) })
+      res = await fetch(url, {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      })
     } catch (e) {
       if (e instanceof DOMException && e.name === 'TimeoutError') throw new Error('The Wisely server took too long to answer.')
       throw new Error('Couldn’t reach the Wisely server. Check that it’s running.')
     }
+    if (res.status === 401) throw new AuthProblemError('session', SESSION_EXPIRED)
+    if (res.status === 403) throw new AuthProblemError('forbidden', FORBIDDEN)
+    return res
   }
 
   return {

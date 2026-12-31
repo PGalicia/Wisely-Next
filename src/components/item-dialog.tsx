@@ -228,7 +228,7 @@ export function ItemDialog({ open, onOpenChange, item, items, budget, onSubmit }
             </p>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 rounded-b-[24px] border-t bg-card px-6 py-4">
+          <DialogFooter className="sticky bottom-0 z-10 mx-0 mb-0 rounded-b-[24px] border-t bg-card px-6 py-4">
             <Button type="button" variant="outline" className={cn(pill, tertiary)} onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
