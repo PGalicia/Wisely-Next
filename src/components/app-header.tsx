@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { DownloadIcon, EllipsisIcon, UploadIcon } from 'lucide-react'
+import { AlertCircleIcon, DownloadIcon, EllipsisIcon, RotateCwIcon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -7,17 +7,47 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import type { WishlistRepository } from '@/lib/repository'
+import type { SaveState } from '@/lib/save-queue'
 import { cn } from '@/lib/utils'
 import { pillSm, tertiary } from './styles'
 
 interface AppHeaderProps {
   demo: boolean
+  storage: WishlistRepository['storage']
+  saveState: SaveState
+  onRetrySave: () => void
   /** Backup actions; absent while the list is still loading. */
   onExport?: () => void
   onImportFile?: (file: File) => void
 }
 
-export function AppHeader({ demo, onExport, onImportFile }: AppHeaderProps) {
+function SaveStatus({ storage, saveState, onRetrySave }: Pick<AppHeaderProps, 'storage' | 'saveState' | 'onRetrySave'>) {
+  if (saveState.status === 'error') {
+    return (
+      <div className="flex items-center gap-2">
+        <p role="status" className="inline-flex items-center gap-1.5 text-sm leading-5 font-semibold text-negative-deep">
+          <AlertCircleIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span className="max-sm:sr-only">
+            Changes not saved<span className="sr-only">: {saveState.message}</span>
+          </span>
+        </p>
+        <Button variant="outline" className={cn(pillSm, tertiary)} onClick={onRetrySave}>
+          <RotateCwIcon aria-hidden="true" /> Retry
+        </Button>
+      </div>
+    )
+  }
+  const text =
+    saveState.status === 'saving' ? 'Saving…' : storage === 'server' ? 'Saved to your Wisely server' : 'Saved in this browser'
+  return (
+    <p role="status" className="hidden text-sm leading-5 text-body sm:block">
+      {text}
+    </p>
+  )
+}
+
+export function AppHeader({ demo, storage, saveState, onRetrySave, onExport, onImportFile }: AppHeaderProps) {
   const fileRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -40,7 +70,7 @@ export function AppHeader({ demo, onExport, onImportFile }: AppHeaderProps) {
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <p className="hidden text-sm leading-5 text-body sm:block">Saved in this browser</p>
+            <SaveStatus storage={storage} saveState={saveState} onRetrySave={onRetrySave} />
             {onExport && onImportFile && (
               <>
                 <DropdownMenu>

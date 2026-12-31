@@ -1,13 +1,20 @@
-import { isDemoPath, localRepository, memoryRepository, type WishlistRepository } from './repository'
+import { apiRepository, isDemoPath, localRepository, memoryRepository, type WishlistRepository } from './repository'
 import { SEED } from './seed'
 import type { Item, Priority, WishlistData } from './types'
+
+/** /demo always uses sample data in memory. Otherwise the API when VITE_API_URL is set, else localStorage. */
+function savedRepository(): WishlistRepository {
+  if (isDemoPath()) return memoryRepository(SEED)
+  const apiUrl = import.meta.env.VITE_API_URL?.trim()
+  return apiUrl ? apiRepository(apiUrl) : localRepository
+}
 
 /**
  * Development-only state hook: ?uiState=empty|loading|error|worst renders that state
  * with fixture data. Stripped from production builds by the import.meta.env.DEV check.
  */
 export function pickRepository(): WishlistRepository {
-  const saved = isDemoPath() ? memoryRepository(SEED) : localRepository
+  const saved = savedRepository()
   if (!import.meta.env.DEV) return saved
   const state = new URLSearchParams(location.search).get('uiState')
   switch (state) {
